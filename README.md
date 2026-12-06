@@ -1,4 +1,4 @@
-<<<<<<< HEAD
+
 # Hệ thống quản lý bãi đỗ xe
 
 Website quản lý bãi đỗ xe gồm 3 thành phần:
