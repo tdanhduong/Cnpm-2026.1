@@ -1,10 +1,12 @@
 """Nghiệp vụ dùng chung: sức chứa, bảng giá và tính phí."""
 import math
+from datetime import time
 
 from sqlalchemy import func, select
 
 from .extensions import db
 from .models import ParkingSession, PriceRule, PricingMethod, SessionStatus, VehicleType, utcnow
+from .utils import app_tz
 
 
 def occupied_counts():
@@ -84,3 +86,17 @@ def calculate_fee(rule, minutes):
     if rule.pricing_method == PricingMethod.PER_DAY:
         return max(1, math.ceil(minutes / 1440)) * rule.unit_price
     raise ValueError(f"Unknown pricing method: {rule.pricing_method}")
+
+
+EVENING_FROM = time(18, 0)
+
+
+def surcharge(rule, check_in_at, check_out_at):
+    start = check_in_at.astimezone(app_tz())
+    end = check_out_at.astimezone(app_tz())
+    nights = (end.date() - start.date()).days
+    if nights > 0:
+        return nights * rule.overnight_surcharge
+    if end.time() > EVENING_FROM:
+        return rule.evening_surcharge
+    return 0

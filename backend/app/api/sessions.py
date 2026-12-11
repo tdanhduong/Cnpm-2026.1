@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db
 from ..models import ParkingSession, Payment, PaymentMethod, Role, SessionStatus, VehicleType, utcnow
-from ..services import calculate_fee, current_price_rule, duration_minutes, lock_vehicle_type, occupied_count
+from ..services import calculate_fee, current_price_rule, duration_minutes, lock_vehicle_type, occupied_count, surcharge
 from ..utils import (
     APIError,
     app_tz,
@@ -66,6 +66,10 @@ def check_in():
     if vt is None or not vt.is_active:
         raise APIError("INVALID_VEHICLE_TYPE", "Loại phương tiện không hợp lệ hoặc đã ngừng tiếp nhận",
                        details={"field": "vehicle_type_id"})
+
+    # Không nhận xe khi chưa có giá, tránh việc xe vào được nhưng không tính phí để ra được
+    if current_price_rule(vt.id) is None:
+        raise APIError("NO_PRICE_RULE", f"Chưa có bảng giá cho {vt.name}. Liên hệ quản lý để thiết lập.", 409)
 
     if existing := _find_occupying_by_plate(plate_key):
         raise _duplicate_error(existing)
@@ -217,7 +221,7 @@ def checkout(session_id):
     session.check_out_at = now
     session.duration_minutes = minutes
     session.price_rule_id = rule.id
-    session.fee_amount = calculate_fee(rule, minutes)
+    session.fee_amount = calculate_fee(rule, minutes) + surcharge(rule, session.check_in_at, now)
     session.checked_out_by = g.current_user.id
     session.status = SessionStatus.PENDING_PAYMENT
     if override_note:

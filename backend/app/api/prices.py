@@ -77,6 +77,8 @@ def create_price():
         vehicle_type_id=vehicle_type_id,
         pricing_method=method,
         unit_price=unit_price,
+        evening_surcharge=require_int(data, "evening_surcharge", "Phụ phí giờ tối", min_value=0, required=False) or 0,
+        overnight_surcharge=require_int(data, "overnight_surcharge", "Phụ phí qua đêm", min_value=0, required=False) or 0,
         effective_from=effective_from,
         note=require_str(data, "note", "Ghi chú", 255, required=False),
         created_by=g.current_user.id,

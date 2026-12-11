@@ -9,6 +9,7 @@ venv/
 # Env
 .env
 .env.local
+.venv*/
 
 # Node
 node_modules/
