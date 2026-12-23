@@ -133,6 +133,11 @@ python -m pytest -q           # 21 test, chạy trên database parking_test
 | `500 INTERNAL_ERROR` / *Lỗi hệ thống, vui lòng thử lại* | Xem traceback ở terminal backend để xác định nguyên nhân. Lỗi kết nối PostgreSQL hoặc thiếu bảng có thể gây `500`; không đồng nghĩa sai mật khẩu đăng nhập |
 | Đăng nhập xong bị đẩy ra ngay | `JWT_SECRET_KEY` đã bị đổi trong lúc đang đăng nhập → đăng nhập lại |
 | `relation "users" does not exist` | Chưa chạy `flask db upgrade` |
+| `ModuleNotFoundError: No module named 'dotenv'` (hoặc `flask`) | Chưa kích hoạt môi trường ảo: đầu dòng lệnh phải có `(.venv)`. Chạy `.venv\Scripts\Activate.ps1` trong thư mục `backend`, rồi `pip install -r requirements.txt` |
+| PowerShell báo *running scripts is disabled on this system* | Cho phép chạy script trong phiên hiện tại: `Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned`, rồi kích hoạt lại `.venv` |
+| Trang *Tổng quan* hoặc thống kê báo *Lỗi hệ thống* trên Windows, terminal có `ZoneInfoNotFoundError` | Windows không có sẵn dữ liệu múi giờ: chạy `pip install -r requirements.txt` để cài `tzdata` |
+| `Connection refused ... port 5432` khi dùng Docker | Docker Desktop chưa mở hoặc container chưa chạy: mở Docker Desktop, chạy `docker compose up -d`, kiểm tra bằng `docker compose ps` |
+| `Can't locate revision ...` khi `flask db upgrade` | Database đang ở một phiên bản migration không còn trong mã nguồn. Sao lưu nếu cần ([SAO_LUU.md](SAO_LUU.md)), rồi tạo lại database: `docker compose down -v`, `docker compose up -d`, `flask db upgrade`, `flask seed` |
 
 ---
 

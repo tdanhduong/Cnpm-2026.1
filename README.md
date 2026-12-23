@@ -143,6 +143,16 @@ cd backend
 python -m pytest -q                # dùng TEST_DATABASE_URL (mặc định parking_test)
 ```
 
+### 5. Sao lưu và khôi phục database
+
+```bash
+bash backend/scripts/backup_db.sh                     # Windows: .\backend\scripts\backup_db.ps1
+bash backend/scripts/restore_db.sh backups/<file>.dump # Windows: .\backend\scripts\restore_db.ps1 -File backups\<file>.dump
+```
+
+Chi tiết: [docs/SAO_LUU.md](docs/SAO_LUU.md). Lỗi thường gặp khi cài đặt: [docs/HUONG_DAN.md](docs/HUONG_DAN.md#17-lỗi-thường-gặp).
+Tài liệu kỹ thuật phần xe vào, xe ra, tính phí, thanh toán: [docs/BACKEND_VAN_HANH.md](docs/BACKEND_VAN_HANH.md).
+
 ## Thay đổi cấu trúc database
 
 ```bash
