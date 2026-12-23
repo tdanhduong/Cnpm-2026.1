@@ -22,7 +22,7 @@ import useFetch from '../utils/useFetch'
  *  3. Nhân viên xác nhận đã thu tiền -> kết thúc lượt gửi, giải phóng chỗ
  */
 export default function CheckOutPage() {
-  const { isManager } = useAuth()
+  const { isManager, user } = useAuth()
   const [params] = useSearchParams()
   const types = useFetch('/vehicle-types').data || []
 
@@ -112,6 +112,8 @@ export default function CheckOutPage() {
   const received = Number(payment.received || 0)
   const change = session?.fee_amount != null && received ? received - session.fee_amount : null
   const pending = session?.status === 'PENDING_PAYMENT'
+  // Chỉ người đã tính phí hoặc quản lý được huỷ phí (backend cũng kiểm tra)
+  const canCancel = isManager || session?.checked_out_by_id === user?.id
   const isMismatch = error?.code === 'VEHICLE_MISMATCH'
 
   return (
@@ -287,9 +289,11 @@ export default function CheckOutPage() {
                 </Field>
               )}
               <div className="btn-row">
-                <button className="btn" type="button" onClick={cancelQuote} disabled={busy}>
-                  Huỷ / đối chiếu lại
-                </button>
+                {canCancel && (
+                  <button className="btn" type="button" onClick={cancelQuote} disabled={busy}>
+                    Huỷ / đối chiếu lại
+                  </button>
+                )}
                 <button className="btn" type="button" onClick={() => calculate()} disabled={busy}>
                   Tính lại phí
                 </button>

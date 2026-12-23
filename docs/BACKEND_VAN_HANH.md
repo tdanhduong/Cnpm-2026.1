@@ -36,7 +36,7 @@ Mỗi API chỉ chấp nhận đúng trạng thái đầu vào của nó:
 | API | Trạng thái hợp lệ | Sai trạng thái |
 |---|---|---|
 | `checkout` | `ACTIVE`, `PENDING_PAYMENT` (tính lại phí) | `SESSION_NOT_ACTIVE` (409) |
-| `cancel-checkout` | `PENDING_PAYMENT` | `INVALID_STATE` (409) |
+| `cancel-checkout` | `PENDING_PAYMENT` | `INVALID_STATE` (409); người khác người đã tính phí (trừ quản lý) → `FORBIDDEN` (403) |
 | `pay` | `PENDING_PAYMENT` | `ALREADY_PAID` nếu đã `COMPLETED`, ngược lại `INVALID_STATE` (409) |
 
 ---
@@ -92,15 +92,19 @@ Kết quả `201`:
 1. `_lock_session()` khoá dòng lượt gửi để hai người không cùng tính phí hoặc thu tiền một lượt.
 2. So biển số (theo `plate_key`) và loại xe thực tế với lượt gửi. Có sai lệch:
    - Nhân viên → `VEHICLE_MISMATCH` (409), `details.mismatches` liệt kê trường sai.
-   - Quản lý gửi thêm `"override": true, "override_note": "<lý do>"` → được tính phí; lý do lưu vào
-     `note` dạng `[QL xác minh] …`.
+   - Quản lý gửi thêm `"override": true, "override_note": "<lý do>"` → được tính phí; lý do được thêm vào
+     **đầu** `note`, giữ ghi chú lúc nhận xe: `[QL xác minh] <lý do>; <ghi chú cũ>` (tối đa 255 ký tự).
 3. `current_price_rule(loại xe, thời điểm ra)` → bảng giá có `effective_from` lớn nhất ≤ thời điểm ra.
    Không có → `NO_PRICE_RULE` (409).
 4. Ghi `check_out_at`, `duration_minutes`, `price_rule_id`, `fee_amount`, `checked_out_by`, chuyển sang
    `PENDING_PAYMENT`.
 
-Gọi lại `checkout` khi đang `PENDING_PAYMENT` sẽ tính lại theo thời điểm hiện tại (nút *Tính lại phí*).
-`cancel-checkout` xoá các trường trên và đưa lượt về `ACTIVE`.
+Gọi lại `checkout` khi đang `PENDING_PAYMENT` sẽ tính lại theo thời điểm hiện tại (nút *Tính lại phí*) và
+ghi người tính lại vào `checked_out_by`.
+
+`cancel-checkout` xoá các trường trên và đưa lượt về `ACTIVE`. Chỉ người đã tính phí (`checked_out_by`) hoặc
+quản lý được huỷ; người khác nhận `FORBIDDEN` (403). Giao diện ẩn nút *Huỷ / đối chiếu lại* với người không có
+quyền, dựa trên trường `checked_out_by_id` của lượt gửi.
 
 ### 2.4. Thanh toán – `POST /api/sessions/{id}/pay`
 
@@ -119,7 +123,7 @@ Gọi lại `checkout` khi đang `PENDING_PAYMENT` sẽ tính lại theo thời 
 | API | Quyền | Ghi chú |
 |---|---|---|
 | `GET /api/incidents` | NV, QL | Nhân viên chỉ thấy yêu cầu do mình tạo |
-| `POST /api/incidents` | NV, QL | `type` ∈ `LOT_FULL`, `DUPLICATE_ACTIVE`, `SESSION_NOT_FOUND`, `INFO_MISMATCH`, `OTHER`; `description` bắt buộc |
+| `POST /api/incidents` | NV, QL | `type` ∈ `LOT_FULL`, `DUPLICATE_ACTIVE`, `SESSION_NOT_FOUND`, `INFO_MISMATCH`, `OTHER`; `description` bắt buộc; lượt gửi đã có yêu cầu đang chờ xử lý → `DUPLICATE` (409) |
 | `POST /api/incidents/{id}/resolve` | QL | `resolution_note` bắt buộc; yêu cầu đã xử lý → `INVALID_STATE` |
 
 Giao diện tự điền `type` từ mã lỗi: `LOT_FULL`→`LOT_FULL`, `DUPLICATE_ACTIVE_SESSION`→`DUPLICATE_ACTIVE`,
@@ -175,12 +179,34 @@ WHERE status IN ('ACTIVE', 'PENDING_PAYMENT');
 
 Request thứ hai bị `IntegrityError` khi `flush()`; code rollback và trả `DUPLICATE_ACTIVE_SESSION`.
 
+**Yêu cầu xác minh trùng.** Mỗi lượt gửi chỉ có tối đa một yêu cầu `OPEN`. API kiểm tra trước khi tạo; hai yêu
+cầu gửi cùng lúc thì chỉ mục `uq_incidents_open_session` (`UNIQUE (session_id) WHERE status = 'OPEN'`) từ chối
+yêu cầu thứ hai và API trả `DUPLICATE`. Yêu cầu không gắn lượt gửi (`session_id` rỗng) không bị giới hạn.
+
 **Thu tiền hai lần.** `checkout`, `cancel-checkout`, `pay` đều khoá dòng lượt gửi; `payments.session_id` có
 ràng buộc `UNIQUE`; lượt đã `COMPLETED` trả `ALREADY_PAID`.
 
 ---
 
-## 5. Mã lỗi của phần vận hành
+## 5. Ràng buộc dữ liệu ở CSDL
+
+Ngoài kiểm tra trong code, bảng `parking_sessions` có các ràng buộc `CHECK` để dữ liệu sai không thể được ghi,
+kể cả khi sửa trực tiếp trong CSDL:
+
+| Ràng buộc | Điều kiện | Ý nghĩa |
+|---|---|---|
+| `ck_parking_sessions_status` | `status IN ('ACTIVE', 'PENDING_PAYMENT', 'COMPLETED')` | Chỉ 3 trạng thái hợp lệ |
+| `ck_parking_sessions_time` | `check_out_at IS NULL OR check_out_at >= check_in_at` | Giờ ra không trước giờ vào (BR04) |
+| `ck_parking_sessions_fee` | `fee_amount >= 0 AND duration_minutes >= 0` | Phí và thời lượng không âm |
+| `ck_parking_sessions_checkout_data` | `(status = 'ACTIVE') = (check_out_at IS NULL AND fee_amount IS NULL)` | Đang gửi thì chưa có giờ ra, phí; đã tính phí thì phải có đủ |
+| `uq_parking_sessions_active_plate` | `UNIQUE (plate_key) WHERE status IN ('ACTIVE', 'PENDING_PAYMENT')` | Mỗi biển số một lượt chiếm chỗ (BR01) |
+
+Các ràng buộc này nằm trong migration `0001_initial_schema.py`. Database tạo trước khi có chúng cần tạo lại
+(`docker compose down -v`, `docker compose up -d`, `flask db upgrade`, `flask seed`) mới được áp dụng.
+
+---
+
+## 6. Mã lỗi của phần vận hành
 
 | Mã | HTTP | Khi nào |
 |---|---|---|
@@ -195,10 +221,12 @@ ràng buộc `UNIQUE`; lượt đã `COMPLETED` trả `ALREADY_PAID`.
 | `INVALID_STATE` | 409 | Thao tác sai trạng thái |
 | `QUOTE_EXPIRED` | 409 | Phí đã tính quá 15 phút |
 | `ALREADY_PAID` | 409 | Lượt đã thanh toán |
+| `FORBIDDEN` | 403 | Huỷ tính phí khi không phải người đã tính phí hoặc quản lý |
+| `DUPLICATE` | 409 | Lượt gửi đã có yêu cầu xác minh đang chờ xử lý |
 
 ---
 
-## 6. Kiểm thử
+## 7. Kiểm thử
 
 ```bash
 cd backend

@@ -1,6 +1,7 @@
 """Chức năng 5: nhân viên chuyển các trường hợp ngoại lệ cho quản lý xác minh."""
 from flask import Blueprint, g, jsonify, request
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db
 from ..models import Incident, IncidentStatus, IncidentType, ParkingSession, Role, utcnow
@@ -32,9 +33,11 @@ def create_incident():
     session_id = data.get("session_id")
     if session_id is not None and db.session.get(ParkingSession, session_id) is None:
         raise APIError("SESSION_NOT_FOUND", "Không tìm thấy lượt gửi", 404)
-    if session_id is not None and db.session.scalar(select(Incident.id).where(
-            Incident.session_id == session_id, Incident.status == IncidentStatus.OPEN)):
-        raise APIError("DUPLICATE", "Lượt gửi này đã có yêu cầu xác minh đang chờ xử lý", 409)
+    open_incident = select(Incident.id).where(
+        Incident.session_id == session_id, Incident.status == IncidentStatus.OPEN
+    )
+    if session_id is not None and db.session.scalar(open_incident):
+        raise _duplicate_incident()
 
     incident = Incident(
         type=incident_type,
@@ -44,8 +47,19 @@ def create_incident():
         created_by=g.current_user.id,
     )
     db.session.add(incident)
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError as err:
+        # Hai yêu cầu cho cùng lượt gửi gửi cùng lúc: chỉ mục unique từ chối yêu cầu thứ hai
+        db.session.rollback()
+        if "uq_incidents_open_session" not in str(err.orig):
+            raise
+        raise _duplicate_incident() from err
     return jsonify(incident.to_dict()), 201
+
+
+def _duplicate_incident():
+    return APIError("DUPLICATE", "Lượt gửi này đã có yêu cầu xác minh đang chờ xử lý", 409)
 
 
 @bp.post("/<int:incident_id>/resolve")

@@ -72,8 +72,12 @@ def check_in():
 
     occupied = occupied_count(vt.id)
     if occupied >= vt.capacity:
-        raise APIError("LOT_FULL", f"Bãi đã hết chỗ cho {vt.name} ({occupied}/{vt.capacity})", 409,
-                       details={"vehicle_type": vt.to_dict(), "occupied": occupied})
+        raise APIError(
+            "LOT_FULL",
+            f"Bãi đã hết chỗ cho {vt.name} ({occupied}/{vt.capacity})",
+            409,
+            details={"vehicle_type": vt.to_dict(), "occupied": occupied},
+        )
 
     session = ParkingSession(
         plate_number=plate_display,
