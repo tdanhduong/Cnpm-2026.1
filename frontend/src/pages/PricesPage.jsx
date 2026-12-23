@@ -21,8 +21,6 @@ export default function PricesPage() {
     unit_price: '',
     effective_from: '',
     note: '',
-    evening_surcharge: '',
-    overnight_surcharge: '',
   })
   const [error, setError] = useState(null)
   const [success, setSuccess] = useState(null)
@@ -42,7 +40,7 @@ export default function PricesPage() {
       body.effective_from = form.effective_from ? new Date(form.effective_from).toISOString() : null
       await api.post('/prices', body)
       setSuccess('Đã lưu bảng giá mới. Các giao dịch đã hoàn tất giữ nguyên số tiền cũ.')
-      setForm({ ...form, unit_price: '', evening_surcharge: '', overnight_surcharge: '', effective_from: '', note: '' })
+      setForm({ ...form, unit_price: '', effective_from: '', note: '' })
       reload()
     } catch (err) {
       setError(parseError(err).message)
@@ -76,9 +74,6 @@ export default function PricesPage() {
                   <span className="muted small">{PRICING_UNIT[rule.pricing_method]}</span>
                 </div>
                 <div className="small">{PRICING_METHODS[rule.pricing_method]}</div>
-                <div className="muted small">
-                  Sau 18h: +{formatMoney(rule.evening_surcharge)} · Qua đêm: +{formatMoney(rule.overnight_surcharge)}/đêm
-                </div>
                 <div className="muted small">Từ {formatDateTime(rule.effective_from)}</div>
               </>
             ) : (
@@ -125,24 +120,6 @@ export default function PricesPage() {
                 required
                 value={form.unit_price}
                 onChange={(e) => setForm({ ...form, unit_price: e.target.value })}
-              />
-            </Field>
-            <Field label="Phụ thu sau 18h">
-              <input
-                type="number"
-                min="0"
-                step="500"
-                value={form.evening_surcharge}
-                onChange={(e) => setForm({ ...form, evening_surcharge: e.target.value })}
-              />
-            </Field>
-            <Field label="Phụ thu qua đêm (mỗi đêm)">
-              <input
-                type="number"
-                min="0"
-                step="500"
-                value={form.overnight_surcharge}
-                onChange={(e) => setForm({ ...form, overnight_surcharge: e.target.value })}
               />
             </Field>
             <Field label="Áp dụng từ" hint="Để trống = áp dụng ngay">

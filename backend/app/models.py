@@ -139,8 +139,6 @@ class PriceRule(db.Model):
     vehicle_type_id = db.Column(db.Integer, db.ForeignKey("vehicle_types.id"), nullable=False, index=True)
     pricing_method = db.Column(db.String(20), nullable=False)
     unit_price = db.Column(db.BigInteger, nullable=False)
-    evening_surcharge = db.Column(db.BigInteger, nullable=False, default=0, server_default="0")
-    overnight_surcharge = db.Column(db.BigInteger, nullable=False, default=0, server_default="0")
     effective_from = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
     note = db.Column(db.String(255))
     created_by = db.Column(db.Integer, db.ForeignKey("users.id"))
@@ -163,8 +161,6 @@ class PriceRule(db.Model):
             "vehicle_type_name": self.vehicle_type.name if self.vehicle_type else None,
             "pricing_method": self.pricing_method,
             "unit_price": self.unit_price,
-            "evening_surcharge": self.evening_surcharge,
-            "overnight_surcharge": self.overnight_surcharge,
             "effective_from": self.effective_from.isoformat(),
             "note": self.note,
             "created_by": self.creator.full_name if self.creator else None,

@@ -258,11 +258,6 @@ export default function CheckOutPage() {
                   {formatMoney(session.price_rule.unit_price)}
                   {PRICING_UNIT[session.price_rule.pricing_method]}
                 </dd>
-                <dt>Phụ thu</dt>
-                <dd>
-                  Sau 18h: +{formatMoney(session.price_rule.evening_surcharge)} · Qua đêm: +
-                  {formatMoney(session.price_rule.overnight_surcharge)}/đêm
-                </dd>
               </dl>
               <div className="fee-box">
                 <span>Số tiền cần thanh toán</span>
