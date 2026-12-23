@@ -20,3 +20,7 @@ dist/
 .idea/
 .vscode/
 *.log
+
+# Sao lưu database
+backups/
+*.dump
