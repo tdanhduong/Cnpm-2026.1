@@ -1,4 +1,3 @@
-
 # Hệ thống quản lý bãi đỗ xe
 
 Website quản lý bãi đỗ xe gồm 3 thành phần:
@@ -13,25 +12,39 @@ Website quản lý bãi đỗ xe gồm 3 thành phần:
 📘 **Hướng dẫn chi tiết** (cài đặt từng bước trên Windows/macOS/Linux, thiết kế CSDL, quy trình nghiệp vụ,
 hướng dẫn sử dụng theo vai trò, ảnh giao diện, đưa lên GitHub): xem [`docs/HUONG_DAN.md`](docs/HUONG_DAN.md).
 
+## Nhóm thực hiện
+
+Bài tập lớn môn Nhập môn Công nghệ phần mềm (IT3180), Trường Công nghệ Thông tin và Truyền thông – Đại học
+Bách khoa Hà Nội. Nhóm 15, giáo viên hướng dẫn: Nguyễn Nhất Hải.
+
+| Thành viên | Mã sinh viên | Phụ trách |
+|---|---|---|
+| Tô Hải Dương | 202416177 | Frontend: giao diện nhân viên, bố cục và thành phần UI dùng chung |
+| Trần Đăng Khoa | 202416247 | Frontend: giao diện quản trị và thống kê; điều phối kiểm thử |
+| Dương Trần Duy Anh | 202416115 | Backend nghiệp vụ vận hành: xe vào, tra cứu, xe ra, tính phí, thanh toán, yêu cầu xác minh |
+| Bùi Đình Quyến | 202400070 | Backend: kiến trúc, xác thực và phân quyền, API quản trị và thống kê |
+| Vũ Đình Đồng | 202400036 | Cơ sở dữ liệu: models, migration, dữ liệu mẫu, truy vấn thống kê; tích hợp |
+
 ## Chức năng
 
-| # | Chức năng | Vai trò | Nơi thực hiện |
-|---|---|---|---|
-| 1 | Tiếp nhận phương tiện vào bãi | NV, QL | `POST /api/sessions/check-in` · trang *Xe vào bãi* |
-| 2 | Theo dõi và tra cứu lượt gửi | NV, QL | `GET /api/sessions`, `GET /api/capacity` · trang *Tra cứu lượt gửi* |
-| 3 | Xử lý phương tiện ra khỏi bãi và tính phí | NV, QL | `GET /api/sessions/lookup`, `POST /api/sessions/:id/checkout` · trang *Xe ra & thu phí* |
-| 4 | Ghi nhận thanh toán và hoàn tất lượt gửi | NV, QL | `POST /api/sessions/:id/pay` |
-| 5 | Kiểm tra và cảnh báo ngoại lệ | NV, QL | Mã lỗi `LOT_FULL`, `DUPLICATE_ACTIVE_SESSION`, `SESSION_NOT_FOUND`, `VEHICLE_MISMATCH` + `/api/incidents` · trang *Yêu cầu xác minh* |
-| 6 | Quản lý thông tin và sức chứa bãi xe | QL | `/api/lot`, `/api/vehicle-types` · trang *Bãi xe & sức chứa* |
-| 7 | Quản lý bảng giá dịch vụ | QL (NV chỉ xem) | `/api/prices` · trang *Bảng giá* |
-| 8 | Đăng nhập và phân quyền | Tất cả | `/api/auth/*` + decorator `auth_required(...)` |
-| 9 | Quản lý tài khoản người dùng *(giả định, xem bên dưới)* | QL | `/api/users` · trang *Tài khoản* |
-| 10 | Thống kê lượt xe và sức chứa | QL | `GET /api/reports/traffic` |
-| 11 | Thống kê doanh thu | QL | `GET /api/reports/revenue` |
+Mã use case theo báo cáo bài tập lớn.
 
-> **Lưu ý:** tài liệu đặc tả gốc không có mô tả cho chức năng số 9. Chức năng này được triển khai là
-> *Quản lý tài khoản người dùng* (tạo tài khoản, phân vai trò, khoá/mở khoá, đặt lại mật khẩu) vì chức năng 8
-> cần có nơi quản lý tài khoản. Hãy điều chỉnh nếu đặc tả thực tế khác.
+| Use case | Chức năng | Vai trò | Nơi thực hiện |
+|---|---|---|---|
+| UC001 | Đăng nhập và phân quyền | Tất cả | `/api/auth/*` + decorator `auth_required(...)` · trang *Đăng nhập* |
+| UC002 | Tiếp nhận phương tiện vào bãi | NV, QL | `POST /api/sessions/check-in` · trang *Xe vào bãi* |
+| UC003 | Theo dõi và tra cứu lượt gửi | NV, QL | `GET /api/sessions`, `GET /api/capacity` · trang *Tra cứu lượt gửi* |
+| UC004 | Xử lý phương tiện ra và tính phí | NV, QL | `GET /api/sessions/lookup`, `POST /api/sessions/:id/checkout` · trang *Xe ra & thu phí* |
+| UC005 | Ghi nhận thanh toán và hoàn tất lượt gửi | NV, QL | `POST /api/sessions/:id/pay` · trang *Xe ra & thu phí* |
+| UC006 | Quản lý thông tin và sức chứa bãi xe | QL | `/api/lot`, `/api/vehicle-types` · trang *Bãi xe & sức chứa* |
+| UC007 | Quản lý bảng giá dịch vụ | QL (NV chỉ xem) | `/api/prices` · trang *Bảng giá* |
+| UC008 | Quản lý tài khoản nhân viên | QL | `/api/users` · trang *Tài khoản* |
+| UC009 | Thống kê lượt xe và sức chứa | QL | `GET /api/reports/traffic` · trang *Thống kê lượt xe* |
+| UC010 | Thống kê doanh thu | QL | `GET /api/reports/revenue` · trang *Thống kê doanh thu* |
+
+Xử lý tình huống bất thường (bãi đầy, trùng lượt gửi, không tìm thấy lượt gửi, thông tin không khớp) nằm trong
+luồng thay thế của UC002–UC005: API trả mã lỗi `LOT_FULL`, `DUPLICATE_ACTIVE_SESSION`, `SESSION_NOT_FOUND`,
+`VEHICLE_MISMATCH`, nhân viên chuyển cho quản lý qua `/api/incidents` · trang *Yêu cầu xác minh*.
 
 ### Các quy tắc nghiệp vụ chính
 
@@ -59,7 +72,7 @@ hướng dẫn sử dụng theo vai trò, ảnh giao diện, đưa lên GitHub):
 ## Cấu trúc thư mục
 
 ```
-parking-management/
+Cnpm-2026.1/
 ├── backend/
 │   ├── app/
 │   │   ├── __init__.py        # create_app()
@@ -70,6 +83,7 @@ parking-management/
 │   │   ├── cli.py             # lệnh `flask seed`
 │   │   └── api/               # blueprints: auth, users, lot, prices, sessions, incidents, reports
 │   ├── migrations/            # Alembic (Flask-Migrate)
+│   ├── scripts/               # tạo DB test, sao lưu / khôi phục database
 │   ├── tests/                 # pytest (chạy trên PostgreSQL)
 │   ├── requirements.txt
 │   └── wsgi.py
@@ -80,6 +94,7 @@ parking-management/
 │   │   ├── components/        # Layout, ProtectedRoute, UI dùng chung
 │   │   └── pages/             # các trang chức năng
 │   └── vite.config.js         # proxy /api -> Flask khi dev
+├── docs/                      # hướng dẫn chi tiết, tài liệu kỹ thuật, ảnh giao diện
 ├── docker-compose.yml         # PostgreSQL cho dev
 └── .github/workflows/ci.yml   # test backend + build frontend
 ```
@@ -87,6 +102,11 @@ parking-management/
 ## Cài đặt và chạy
 
 Yêu cầu: Python 3.11+, Node.js 20+, PostgreSQL 14+ (hoặc Docker).
+
+```bash
+git clone https://github.com/tdanhduong/Cnpm-2026.1.git
+cd Cnpm-2026.1
+```
 
 ### 1. Database
 
@@ -107,9 +127,9 @@ CREATE DATABASE parking_test OWNER parking;
 ```bash
 cd backend
 python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-cp .env.example .env               # sửa DATABASE_URL, SECRET_KEY, JWT_SECRET_KEY
+cp .env.example .env               # Windows: copy .env.example .env; sửa DATABASE_URL, SECRET_KEY, JWT_SECRET_KEY
 
 flask db upgrade                   # tạo bảng
 flask seed                         # dữ liệu mẫu + tài khoản demo
@@ -140,7 +160,7 @@ khi build và thêm domain frontend vào `CORS_ORIGINS` của backend.
 
 ```bash
 cd backend
-python -m pytest -q                # dùng TEST_DATABASE_URL (mặc định parking_test)
+python -m pytest -q                # 21 test, dùng TEST_DATABASE_URL (mặc định parking_test)
 ```
 
 ### 5. Sao lưu và khôi phục database
