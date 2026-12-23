@@ -32,6 +32,9 @@ def create_incident():
     session_id = data.get("session_id")
     if session_id is not None and db.session.get(ParkingSession, session_id) is None:
         raise APIError("SESSION_NOT_FOUND", "Không tìm thấy lượt gửi", 404)
+    if session_id is not None and db.session.scalar(select(Incident.id).where(
+            Incident.session_id == session_id, Incident.status == IncidentStatus.OPEN)):
+        raise APIError("DUPLICATE", "Lượt gửi này đã có yêu cầu xác minh đang chờ xử lý", 409)
 
     incident = Incident(
         type=incident_type,

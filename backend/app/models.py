@@ -149,9 +149,7 @@ class PriceRule(db.Model):
 
     __table_args__ = (
         db.CheckConstraint("unit_price >= 0", name="ck_price_rules_unit_price"),
-        db.CheckConstraint(
-            "pricing_method IN ('PER_TURN', 'PER_HOUR', 'PER_DAY')", name="ck_price_rules_method"
-        ),
+        db.CheckConstraint("pricing_method IN ('PER_TURN', 'PER_HOUR', 'PER_DAY')", name="ck_price_rules_method"),
     )
 
     def to_dict(self):
@@ -196,16 +194,16 @@ class ParkingSession(db.Model):
     payment = db.relationship("Payment", back_populates="session", uselist=False)
 
     __table_args__ = (
-        db.CheckConstraint(
-            "status IN ('ACTIVE', 'PENDING_PAYMENT', 'COMPLETED')", name="ck_parking_sessions_status"
-        ),
+        db.CheckConstraint("status IN ('ACTIVE', 'PENDING_PAYMENT', 'COMPLETED')", name="ck_parking_sessions_status"),
+        # BR04: giờ ra không trước giờ vào; phí và thời lượng không âm
+        db.CheckConstraint("check_out_at IS NULL OR check_out_at >= check_in_at", name="ck_parking_sessions_time"),
+        db.CheckConstraint("fee_amount >= 0 AND duration_minutes >= 0", name="ck_parking_sessions_fee"),
+        # Đang gửi thì chưa có giờ ra/phí; đã tính phí (chờ thanh toán, đã kết thúc) thì phải có đủ
+        db.CheckConstraint("(status = 'ACTIVE') = (check_out_at IS NULL AND fee_amount IS NULL)",
+                           name="ck_parking_sessions_checkout_data"),
         # Mỗi biển số chỉ có tối đa một lượt gửi đang hoạt động
-        db.Index(
-            "uq_parking_sessions_active_plate",
-            "plate_key",
-            unique=True,
-            postgresql_where=db.text("status IN ('ACTIVE', 'PENDING_PAYMENT')"),
-        ),
+        db.Index("uq_parking_sessions_active_plate", "plate_key", unique=True,
+                 postgresql_where=db.text("status IN ('ACTIVE', 'PENDING_PAYMENT')")),
     )
 
     def to_dict(self):
@@ -281,11 +279,11 @@ class Incident(db.Model):
     resolver = db.relationship("User", foreign_keys=[resolved_by])
 
     __table_args__ = (
-        db.CheckConstraint(
-            "type IN ('LOT_FULL', 'DUPLICATE_ACTIVE', 'SESSION_NOT_FOUND', 'INFO_MISMATCH', 'OTHER')",
-            name="ck_incidents_type",
-        ),
+        db.CheckConstraint("type IN ('LOT_FULL', 'DUPLICATE_ACTIVE', 'SESSION_NOT_FOUND', 'INFO_MISMATCH', 'OTHER')",
+                           name="ck_incidents_type"),
         db.CheckConstraint("status IN ('OPEN', 'RESOLVED')", name="ck_incidents_status"),
+        # Mỗi lượt gửi chỉ có tối đa một yêu cầu xác minh đang chờ xử lý
+        db.Index("uq_incidents_open_session", "session_id", unique=True, postgresql_where=db.text("status = 'OPEN'")),
     )
 
     def to_dict(self):

@@ -72,12 +72,8 @@ def check_in():
 
     occupied = occupied_count(vt.id)
     if occupied >= vt.capacity:
-        raise APIError(
-            "LOT_FULL",
-            f"Bãi đã hết chỗ cho {vt.name} ({occupied}/{vt.capacity})",
-            409,
-            details={"vehicle_type": vt.to_dict(), "occupied": occupied},
-        )
+        raise APIError("LOT_FULL", f"Bãi đã hết chỗ cho {vt.name} ({occupied}/{vt.capacity})", 409,
+                       details={"vehicle_type": vt.to_dict(), "occupied": occupied})
 
     session = ParkingSession(
         plate_number=plate_display,
@@ -221,7 +217,8 @@ def checkout(session_id):
     session.checked_out_by = g.current_user.id
     session.status = SessionStatus.PENDING_PAYMENT
     if override_note:
-        session.note = f"[QL xác minh] {override_note}"[:255]
+        # Giữ ghi chú lúc nhận xe, thêm lý do xác minh của quản lý lên đầu
+        session.note = "; ".join(filter(None, [f"[QL xác minh] {override_note}", session.note]))[:255]
     db.session.commit()
     return jsonify(session.to_dict())
 
@@ -232,6 +229,8 @@ def cancel_checkout(session_id):
     session = _lock_session(session_id)
     if session.status != SessionStatus.PENDING_PAYMENT:
         raise APIError("INVALID_STATE", "Lượt gửi không ở trạng thái chờ thanh toán", 409)
+    if session.checked_out_by != g.current_user.id and g.current_user.role != Role.MANAGER:
+        raise APIError("FORBIDDEN", "Chỉ người đã tính phí hoặc quản lý được huỷ phí này", 403)
     session.status = SessionStatus.ACTIVE
     session.check_out_at = None
     session.duration_minutes = None
