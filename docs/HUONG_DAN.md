@@ -236,7 +236,7 @@ Chỉ mục `uq_parking_sessions_active_plate`: `UNIQUE (plate_key) WHERE status
              ACTIVE và PENDING_PAYMENT đều chiếm chỗ; chỉ COMPLETED mới giải phóng sức chứa
 ```
 
-### 3.2. Xe vào (chức năng 1)
+### 3.2. Xe vào (UC002)
 
 1. Nhân viên nhập biển số, chọn loại xe (thẻ loại xe hiển thị số chỗ trống).
 2. Hệ thống kiểm tra lần lượt:
@@ -246,7 +246,7 @@ Chỉ mục `uq_parking_sessions_active_plate`: `UNIQUE (plate_key) WHERE status
    - loại xe còn chỗ → nếu hết: `LOT_FULL`
 3. Hợp lệ → tạo mã lượt gửi, ghi giờ vào, cập nhật sức chứa, hiển thị vé (có nút *In vé*).
 
-### 3.3. Xe ra và thanh toán (chức năng 3, 4)
+### 3.3. Xe ra và thanh toán (UC004, UC005)
 
 1. Nhập mã vé hoặc biển số → tìm lượt gửi đang hoạt động (không có: `SESSION_NOT_FOUND`).
 2. Nhân viên nhập **biển số thực tế** và chọn **loại xe thực tế** để đối chiếu.
@@ -266,7 +266,7 @@ Chỉ mục `uq_parking_sessions_active_plate`: `UNIQUE (plate_key) WHERE status
 | Theo giờ | ⌈phút / 60⌉ × đơn giá, tối thiểu 1 giờ | 2 giờ 10 phút → 3 × 20.000 = 60.000đ |
 | Theo ngày | ⌈phút / 1440⌉ × đơn giá, tối thiểu 1 ngày | 25 giờ → 2 × 20.000 = 40.000đ |
 
-### 3.5. Cảnh báo ngoại lệ (chức năng 5)
+### 3.5. Cảnh báo ngoại lệ (luồng thay thế UC002–UC005)
 
 Mọi cảnh báo `LOT_FULL`, `DUPLICATE_ACTIVE_SESSION`, `SESSION_NOT_FOUND`, `VEHICLE_MISMATCH` hiển thị khung
 vàng kèm nút **Chuyển quản lý xác minh**: hệ thống tự điền loại ngoại lệ, biển số, mã lượt gửi và mô tả.
@@ -318,24 +318,22 @@ Có toàn bộ quyền của nhân viên, cộng thêm:
 
 ---
 
-## 6. Đưa mã nguồn lên GitHub
+## 6. Mã nguồn trên GitHub
 
-File zip đã chứa sẵn lịch sử git (thư mục ẩn `.git`, nhánh `main`).
+Repository: <https://github.com/tdanhduong/Cnpm-2026.1> (nhánh `main`).
 
-1. Trên GitHub bấm **New repository**, đặt tên (VD `parking-management`), **không** tick
-   *Add a README / .gitignore / license* để repo trống.
-2. Tại thư mục gốc dự án:
+```bash
+git clone https://github.com/tdanhduong/Cnpm-2026.1.git   # lần đầu
+git pull                                                   # cập nhật về sau
+cd backend && flask db upgrade                             # nếu có migration mới
+```
 
-   ```bash
-   git remote add origin https://github.com/<tai-khoan>/parking-management.git
-   git push -u origin main
-   ```
-
-3. Mở tab **Actions** trên GitHub: workflow `CI` tự chạy migration, kiểm tra migration khớp models,
-   chạy 21 test backend trên PostgreSQL và build frontend.
+Mỗi lần đẩy mã lên `main`, workflow `CI` (tab **Actions**) tự chạy migration từ đầu, kiểm tra migration khớp
+models, chạy 21 test backend trên PostgreSQL và build frontend.
 
 Quy trình làm việc nhóm gợi ý: mỗi tính năng một nhánh (`feature/...`) → Pull Request → CI xanh → merge
-vào `main`. Không commit file `.env` (đã có trong `.gitignore`).
+vào `main`. Không commit file `.env`, thư mục `.venv/`, `node_modules/` và file sao lưu `backups/`
+(đã có trong `.gitignore`).
 
 ---
 
